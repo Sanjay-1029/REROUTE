@@ -1,20 +1,21 @@
-"""Make exactly one direct multimodal Muse Spark request; does not run scenarios."""
+"""Make a single multimodal Gemini reasoning request (with deterministic local fallback if offline)."""
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
 
-from meta_reasoning_adapter import get_recovery_recommendation
+from llm_reasoning_adapter import get_configured_model, get_recovery_recommendation
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Send one image plus navigation context to Muse Spark."
+        description="Send one image plus navigation context to Gemini."
     )
     parser.add_argument(
-        "--image", required=True,
-        help="Path to one local JPEG, PNG, WEBP, or GIF scene image."
+        "--image",
+        required=True,
+        help="Path to one local JPEG, PNG, WEBP, or GIF scene image.",
     )
     args = parser.parse_args()
 
@@ -30,6 +31,10 @@ def main() -> None:
         "known_obstacles": [[0, 1]],
         "current_route": [[0, 0], [0, 1], [0, 2]],
         "failure_type": "MOVEMENT_BLOCKED",
+        "path_blocked": True,
+        "safe_alternative_route": True,
+        "obstacles_known": True,
+        "confidence": 0.75,
         "situation": (
             "The next planned cell is reported blocked. Inspect the attached image, "
             "compare visible evidence with the structured state, and recommend a "
@@ -39,10 +44,10 @@ def main() -> None:
         "image_path": str(image_path),
     }
 
-    print("LIVE TEST: sending exactly one request to Muse Spark.")
+    print(f"GEMINI TEST ({get_configured_model()}): requesting single multimodal evaluation.")
     print(f"Image: {image_path.name} ({image_path.stat().st_size:,} bytes)")
-    result = get_recovery_recommendation(context)
-    print("\nMUSE SPARK RESPONSE:")
+    result = get_recovery_recommendation(context, image_path=image_path)
+    print("\nGEMINI REASONING RESPONSE:")
     print(json.dumps(result, indent=2, ensure_ascii=False))
     print("\nCompleted. This script does not execute the recommended action.")
 

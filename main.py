@@ -1,15 +1,16 @@
-"""Run REROUTE scenarios. Offline by default; --live makes at most ONE Meta call."""
+"""Run REROUTE scenarios. Offline by default; --live makes at most ONE Gemini API call."""
 from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
+from llm_reasoning_adapter import get_configured_model
 from scenarios import run_dynamic_scenarios
 from simulation_controller import reroute_decision_policy
 
 
 def main():
     parser = argparse.ArgumentParser(description="Run REROUTE autonomous scenarios.")
-    parser.add_argument("--live", action="store_true", help="Use Muse Spark for at most one recovery decision (one API request).")
+    parser.add_argument("--live", action="store_true", help="Use Gemini for at most one recovery decision (one API request).")
     parser.add_argument("--image", type=Path, help="Optional local image attached to that one live request.")
     args = parser.parse_args()
 
@@ -21,12 +22,12 @@ def main():
         if not image_path.is_file():
             raise FileNotFoundError(f"Image not found: {image_path}")
         os.environ["REROUTE_IMAGE_PATH"] = str(image_path)
-        print(f"Image configured for Muse Spark: {image_path.name}")
+        print(f"Image configured for Gemini: {image_path.name}")
 
     if args.live:
-        print("REASONING MODE: LIVE MUSE SPARK, hard limit = ONE API request for this run.")
+        print(f"REASONING MODE: LIVE GEMINI ({get_configured_model()}), hard limit = ONE API request for this run.")
     else:
-        print("REASONING MODE: OFFLINE MOCK. No Meta API requests will be made.")
+        print("REASONING MODE: OFFLINE MOCK. No Gemini API requests will be made.")
 
     live_call_used = False
     def policy(context):

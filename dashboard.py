@@ -129,6 +129,7 @@ class Dashboard:
 
     def _draw(self) -> None:
         self.screen.fill((16, 20, 30))
+        snap = self.controller.get_snapshot()
 
         self._text(
             "REROUTE AUTONOMOUS AI DASHBOARD",
@@ -137,7 +138,7 @@ class Dashboard:
             (225, 235, 255)
         )
 
-        history = self.controller.snapshot.decision_history
+        history = snap.decision_history
 
         if history:
             source = history[-1].get(

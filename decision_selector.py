@@ -1,8 +1,9 @@
-﻿"""Evidence-based selector with conservative safety constraints."""
+﻿"""Evidence-based selector with calibrated safety and uncertainty constraints."""
 
 ALLOWED_ACTIONS = {
     "WAIT",
     "RETRY",
+    "CONTINUE",
     "GATHER_INFORMATION",
     "REPLAN",
     "REQUEST_HUMAN_HELP",
@@ -64,8 +65,8 @@ def select_best_action(evaluated_actions, recommended_action=None):
     eligible.sort(
         key=lambda item: (
             RISK_SCORES[item["prediction"]["risk_level"]],
-            -item["prediction"].get("lower_confidence_bound", 0.0),
-            -item["prediction"]["success_probability"],
+            -round(item["prediction"].get("lower_confidence_bound", 0.0), 2),
+            -round(item["prediction"]["success_probability"], 2),
             item["action"] != recommended_action,
             -item["prediction"].get("predictive_assessment", {}).get("expected_utility", 0.0),
             item["action"],

@@ -1,16 +1,12 @@
-"""M12: transparent counterfactual scoring for candidate recovery actions.
-
-This layer ranks only actions already evaluated by the evidence-based predictor.
-It does not create new capabilities, override feasibility, or weaken risk gates.
-Scores are comparative heuristics, not calibrated real-world probabilities.
-"""
+"""M12: transparent counterfactual scoring for candidate recovery actions."""
 from __future__ import annotations
 
 ACTION_COST = {
-    "REPLAN": 8.0,
+    "CONTINUE": 4.0,
     "WAIT": 5.0,
-    "RETRY": 10.0,
     "GATHER_INFORMATION": 6.0,
+    "REPLAN": 8.0,
+    "RETRY": 10.0,
     "REQUEST_HUMAN_HELP": 20.0,
 }
 
@@ -21,8 +17,6 @@ def assess_candidate(action: str, prediction: dict, environment_state: dict) -> 
     uncertainty_count = int(prediction.get("visual_uncertainty_count", 0) or 0)
     evidence_status = prediction.get("visual_evidence_status", "NO_VERIFIED_VISUAL_INPUT")
 
-    # A conservative comparative utility: verified success value minus failure
-    # exposure, execution cost, and unresolved uncertainty.
     success_value = 100.0 * probability
     failure_exposure = 45.0 * (1.0 - probability)
     execution_cost = ACTION_COST.get(action, 25.0)
@@ -32,7 +26,6 @@ def assess_candidate(action: str, prediction: dict, environment_state: dict) -> 
 
     information_gain = 0.0
     if action == "GATHER_INFORMATION":
-        # Potential information value only; no claim that the sensor will succeed.
         information_gain = min(max(uncertainty_count, 1), 3) * 5.0
 
     utility = success_value - failure_exposure - execution_cost - uncertainty_penalty + information_gain

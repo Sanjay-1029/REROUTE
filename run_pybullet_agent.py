@@ -129,6 +129,8 @@ def main():
         if env is not None:
             try:
                 input("\nPress ENTER to close the PyBullet simulator...")
+            except EOFError:
+                pass
             finally:
                 env.close()
 

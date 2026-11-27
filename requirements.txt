@@ -1,3 +1,10 @@
+google-genai>=2.25.0
+pydantic>=2.7.0
+pybullet>=3.2.5
+numpy>=1.26.0
+opencv-python>=4.9.0
+pygame>=2.5.0
 requests>=2.31.0
 python-dotenv>=1.0.0
-flask>=3.0.0
+# Optional heavy local object-detection dependency (VisionEngine falls back to OpenCV contours when absent):
+# ultralytics>=8.3.0
