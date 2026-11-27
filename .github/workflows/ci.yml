@@ -1,0 +1,50 @@
+name: REROUTE CI
+
+on:
+  push:
+    branches: ["main", "master", "feat/**"]
+  pull_request:
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Headless Simulation & Regression Suite (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Verify zero leaked secrets in tracked files
+        run: |
+          python -c "
+          import pathlib, re, subprocess
+          files = subprocess.check_output(['git', 'ls-files'], text=True).splitlines()
+          pat = re.compile(r'(AIza[0-9A-Za-z\-_]{35}|LLM_[A-Za-z0-9_\-]{12,})')
+          bad = [f for f in files if pathlib.Path(f).is_file() and pat.search(pathlib.Path(f).read_text(errors='ignore'))]
+          assert not bad, f'Potential secret pattern found in: {bad}'
+          "
+
+      - name: Run full unittest & 4-room PyBullet regression suite
+        env:
+          SDL_VIDEODRIVER: dummy
+          REROUTE_DISABLE_PERSISTENCE: "1"
+        run: python -m unittest discover -v

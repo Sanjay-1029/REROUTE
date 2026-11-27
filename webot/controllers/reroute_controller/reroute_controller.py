@@ -35,6 +35,7 @@ print("================================")
 # Main simulation loop
 while robot.step(timestep) != -1:
 
+
     sensor_values = [
         round(sensor.getValue(), 2)
         for sensor in sensors

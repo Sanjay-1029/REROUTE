@@ -1,4 +1,10 @@
-"""Structured assessment of visual evidence from Muse Spark."""
+"""Structured assessment of visual evidence from Gemini / multimodal perception."""
+
+IMAGE_READY_STATUSES = {
+    "IMAGE_READY_FOR_GEMINI",
+    "IMAGE_READY_FOR_MUSE_SPARK",
+    "IMAGE_ANALYZED",
+}
 
 
 def assess_visual_evidence(context, recommendation):
@@ -17,7 +23,7 @@ def assess_visual_evidence(context, recommendation):
     if not isinstance(uncertainties, list):
         uncertainties = []
 
-    image_available = perception_status in {"IMAGE_READY_FOR_MUSE_SPARK", "IMAGE_ANALYZED"}
+    image_available = perception_status in IMAGE_READY_STATUSES
     analysis_completed = perception_status == "IMAGE_ANALYZED"
 
     return {

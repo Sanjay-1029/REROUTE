@@ -1,20 +1,33 @@
+# Environment variables & secrets (never commit .env)
 .env
 .env.*
 !.env.example
 
+# Python & virtual environments
 .venv/
+venv/
+ENV/
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
+
+# IDE & OS metadata
 .vscode/
-
-agent_backup.py
-decision_pipeline_backup.py
-*.zip
-
+.idea/
 .DS_Store
 Thumbs.db
-# Webots generated files
+
+# Temporary logs, backups & runtime report outputs
+*.log
+*.tmp
+*_backup.py
+*.zip
+reroute_live_pybullet_report.json
+reroute_live_muse_spark_report.json
+m14_pybullet_report.json
+
+# Webots generated build artifacts
 webot/libraries/
 webot/plugins/
 webot/controllers/*/build/

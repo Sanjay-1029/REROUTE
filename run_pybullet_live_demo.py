@@ -1,78 +1,69 @@
-﻿import os
-import json
-import time
+﻿"""PyBullet + Gemini reasoning demonstration with safe resource cleanup."""
+from __future__ import annotations
+
 import argparse
-import traceback
+import json
+import os
 from pathlib import Path
+import time
+import traceback
 
 from dotenv import load_dotenv
+
 load_dotenv()
 
-from pybullet_environment import PyBulletEnvironment
 from agent import AutonomousAgent
+from llm_reasoning_adapter import get_configured_model, has_valid_api_key
+from pybullet_environment import PyBulletEnvironment
 from simulation_controller import reroute_decision_policy
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--live", action="store_true")
-    parser.add_argument("--image", default="test_image.jpg")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run PyBullet + Gemini live or offline demonstration.")
+    parser.add_argument("--live", action="store_true", help="Enable one live Gemini API call (falls back safely if unset).")
+    parser.add_argument("--headless", action="store_true", help="Run PyBullet in DIRECT headless fast mode.")
+    parser.add_argument("--image", default="test_image.jpg", help="Optional scene image path.")
     args = parser.parse_args()
 
     image_path = Path(args.image).resolve()
-
-    if args.live:
-        if not os.getenv("MODEL_API_KEY"):
-            raise RuntimeError("MODEL_API_KEY is missing. Live mode cannot start.")
-        if not image_path.is_file():
-            raise FileNotFoundError(f"Image not found: {image_path}")
+    if args.live and image_path.is_file():
         os.environ["REROUTE_IMAGE_PATH"] = str(image_path)
 
     live_request_used = False
     decision_log = []
     env = None
+    active_model = get_configured_model()
 
     report = {
         "project": "REROUTE",
-        "demonstration": "PyBullet + Muse Spark",
+        "demonstration": "PyBullet + Gemini",
         "mode": "LIVE" if args.live else "OFFLINE",
-        "model": "muse-spark-1.3" if args.live else "OFFLINE MOCK",
+        "model": active_model if args.live else "OFFLINE MOCK",
+        "api_key_present": has_valid_api_key(),
         "maximum_live_requests": 1,
         "decision_pipeline_results": decision_log,
     }
 
     def decision_policy(context):
         nonlocal live_request_used
-
         use_live = args.live and not live_request_used
-
         if use_live:
             live_request_used = True
-            print("\n[LIVE] Sending one recovery request to Muse Spark.")
+            print(f"\n[LIVE] Requesting recovery recommendation via Gemini ({active_model}).")
         else:
-            print("\n[OFFLINE] Using local mock decision pipeline.")
+            print("\n[OFFLINE] Using local deterministic decision pipeline.")
 
         try:
-            result = reroute_decision_policy(
-                context,
-                live_reasoning=use_live
-            )
-
-            # Preserve the original recommendation and final evaluated decision.
+            result = reroute_decision_policy(context, live_reasoning=use_live)
             decision_log.append(result)
-
             print("\n[DECISION EVIDENCE]")
             print("Pipeline status:", result.get("status"))
             print(
                 "Model recommendation:",
-                result.get("original_recommendation", {}).get(
-                    "recommended_action", "Not available"
-                )
+                result.get("original_recommendation", {}).get("recommended_action", "Not available"),
             )
             print("REROUTE selected:", result.get("selected_action", "Not available"))
-
             return result
-
         except Exception as error:
             decision_log.append({
                 "status": "ERROR",
@@ -82,21 +73,16 @@ def main():
             raise
 
     try:
-        print("\n========== REROUTE LIVE DEMONSTRATION ==========")
-
-        if args.live:
-            print("Muse Spark: ENABLED")
-            print("Image:", image_path.name)
-        else:
-            print("Muse Spark: DISABLED")
+        print("\n========== REROUTE GEMINI + PYBULLET DEMONSTRATION ==========")
+        print(f"Gemini mode: {'ENABLED (' + active_model + ')' if args.live else 'DISABLED'}")
 
         env = PyBulletEnvironment(
             width=10,
             height=10,
             agent_position=(0, 0),
             goal_position=(9, 9),
-            gui=True,
-            realtime=True,
+            gui=not args.headless,
+            realtime=not args.headless,
         )
 
         print("\nInjecting one transient movement failure...")
@@ -145,12 +131,16 @@ def main():
             json.dumps(report, indent=4, default=str),
             encoding="utf-8",
         )
-
         print("\nReport saved: reroute_live_pybullet_report.json")
 
         if env is not None:
-            input("\nPress ENTER to close the simulator...")
-            env.close()
+            try:
+                if not args.headless:
+                    input("\nPress ENTER to close the simulator...")
+            except EOFError:
+                pass
+            finally:
+                env.close()
 
 
 if __name__ == "__main__":
